@@ -1,10 +1,24 @@
 # Model-System-CoDesign
 
-[简体中文](README.zh-CN.md) · [Roadmap](ROADMAP.md)
+[简体中文](README.zh-CN.md) · [Roadmap](ROADMAP.md) · [Design notes in Chinese](docs/design.zh-CN.md)
 
-**What changes when a model uses more, smaller experts at the same parameter budget?** Model-System-CoDesign explores architecture and deployment choices together. The first experiment isolates the effect of expert granularity on communication fan-out.
+**Before training, which architectures can fit the target hardware and meet a serving budget? How does that choice change when each architecture can use its own best deployment?**
 
-**Status** — One reproducible analytical example is available. Architecture search, hardware calibration and quality evaluation are future work.
+This project explores model shape and system configuration together. The intended output is a set of feasible designs with explicit quality evidence, latency, cost, memory and sensitivity to workload changes.
+
+**Available today** — The Python example compares routed parameter budgets and expected fan-out. Full search, calibration and evaluation are [planned](ROADMAP.md).
+
+## Joint design space
+
+| Architecture choice | System choices to tune | What to test |
+| --- | --- | --- |
+| Depth, hidden size, dense FFN width | Matrix alignment, TP, pipeline partition | Deep/narrow vs shallow/wide at equal budget |
+| Expert count, width, top-k, shared experts, routing groups | EP, expert TP, placement, grouped GEMM, network topology | Load skew and communication at fixed active weights |
+| MHA, GQA, MQA, MLA, sliding-window and hybrid attention | KV replication, latent cache, attention DP | Capacity and latency across short and 128K contexts |
+| Weight, activation and KV precision | GPU/NPU kernels, metadata and dequantization | Quality changes, measured bytes and throughput |
+| Attention/FFN and prefill/decode disaggregation | Pool sizes, links, layout conversions and queues | Cost frontiers under realistic service targets |
+
+The search will apply parameter and memory constraints, enumerate feasible layouts per architecture, then compare their best measured candidates. Missing quality scores stay unknown. A system-cost frontier can guide experiments before training.
 
 ## One FFN budget, three routing patterns
 
